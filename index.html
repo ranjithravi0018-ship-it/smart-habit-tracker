@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Tracker Pro</title>
+
+<!-- Bootstrap + Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { transition: background-color 0.3s; }
+.mood-btn { margin: 5px; font-size: 24px; padding: 10px 15px; }
+.mood-entry { background: #f0f0f0; padding: 8px; margin: 5px 0; border-radius: 5px; }
+.card { box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.2s, box-shadow 0.2s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+#avatar { border-radius: 50%; object-fit: cover; }
+.btn { transition: all 0.2s; }
+.btn:hover { transform: translateY(-1px); }
+h4, h5, h6 { color: #333; font-weight: 600; }
+</style>
+
+</head>
+<body class="bg-light">
+
+<!-- ================= AUTH ================= -->
+<div id="authPage" class="container mt-5">
+  <div class="col-md-4 mx-auto card p-4 shadow">
+    <h3 class="text-center"> Habit Tracker Pro</h3>
+    <div id="authError" class="alert alert-danger" style="display:none;"></div>
+    
+    <div id="loginForm">
+      <input id="username" class="form-control mt-3" placeholder="Username">
+      <input id="pin" type="password" class="form-control mt-2" placeholder="PIN">
+      <button class="btn btn-primary w-100 mt-3" onclick="login()">Login</button>
+      <button class="btn btn-outline-primary w-100 mt-2" onclick="toggleForm()">New User? Register</button>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <input id="regUsername" class="form-control mt-3" placeholder="Create Username">
+      <input id="regPin" type="password" class="form-control mt-2" placeholder="Create PIN">
+      <input id="regSec" class="form-control mt-2" placeholder="Security Answer">
+      <button class="btn btn-success w-100 mt-3" onclick="register()">Register</button>
+      <button class="btn btn-outline-secondary w-100 mt-2" onclick="toggleForm()">Back to Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" style="display:none;">
+<div class="d-flex" style="height:100vh;">
+
+<!-- Sidebar -->
+<div class="bg-white border-end p-3" style="width:220px; overflow-y:auto;">
+  <h5 class="mb-4"> HABIT PRO </h5>
+  <button class="btn btn-light w-100 mb-2" onclick="show('home')"><i class="bi bi-house"></i> Home</button>
+  <button class="btn btn-light w-100 mb-2" onclick="show('analytics')"><i class="bi bi-graph-up"></i> Analytics</button>
+  <button class="btn btn-light w-100 mb-2" onclick="show('rewards')"><i class="bi bi-star"></i> Rewards</button>
+  <button class="btn btn-light w-100 mb-2" onclick="show('mood')"><i class="bi bi-emoji-smile"></i> Mood</button>
+  <button class="btn btn-light w-100 mb-2" onclick="show('reminder')"><i class="bi bi-clock"></i> Reminders</button>
+  <button class="btn btn-light w-100 mb-2" onclick="show('profile')"><i class="bi bi-person"></i> Profile</button>
+  <button class="btn btn-danger w-100" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+</div>
+
+<!-- Content -->
+<div class="flex-grow-1 p-4 overflow-y-auto">
+
+<!-- HOME -->
+<div id="home">
+<h4>Welcome <span id="user" class="text-primary fw-bold"></span></h4>
+
+<div class="row">
+  <!-- Add New Habit Card -->
+  <div class="col-md-6 mt-3">
+    <div class="card p-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+      <h5 class="mb-3"><i class="bi bi-plus-circle"></i> Add New Habit</h5>
+      <input id="habitName" class="form-control" placeholder="Habit name" maxlength="50" style="color: #333;">
+      <select id="cat" class="form-control mt-3" style="color: #333;">
+        <option value="Health">🏥 Health</option>
+        <option value="Study">📚 Study</option>
+        <option value="Fitness">💪 Fitness</option>
+        <option value="Work">💼 Work</option>
+        <option value="Personal">🎯 Personal</option>
+        <option value="Sports">⚽ Sports</option>
+        <option value="Other">📌 Other</option>
+      </select>
+      <button class="btn btn-light w-100 mt-3 fw-bold" onclick="addHabit()">✨ Add Habit</button>
+    </div>
+  </div>
+
+  <!-- Quick Stats -->
+  <div class="col-md-6 mt-3">
+    <div class="card p-4" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+      <h5 class="mb-3"><i class="bi bi-lightning"></i> Quick Stats</h5>
+      <div class="row text-center mb-3">
+        <div class="col-6">
+          <h3 id="quickHabits">0</h3>
+          <small>Active Habits</small>
+        </div>
+        <div class="col-6">
+          <h3 id="quickStreak">0</h3>
+          <small>Best Streak 🔥</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- My Habits Section -->
+<div class="mt-5">
+  <h5 class="mb-3"><i class="bi bi-list-check"></i> My Habits</h5>
+  <div id="habitList" class="row"></div>
+</div>
+</div>
+
+<!-- ANALYTICS -->
+<div id="analytics" style="display:none;">
+<h4><i class="bi bi-graph-up"></i> Analytics & Progress</h4>
+
+<!-- Stats Overview -->
+<div class="row mt-4">
+  <div class="col-md-6">
+    <div class="card p-4" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+      <h6>Total Habits Completed</h6>
+      <h2 id="totalCompleted">0</h2>
+      <small>All time</small>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-4" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white;">
+      <h6>Current Best Streak</h6>
+      <h2 id="bestStreak">0</h2>
+      <small>🔥 days</small>
+    </div>
+  </div>
+</div>
+
+<!-- Chart -->
+<div class="card p-4 mt-4">
+  <h6 class="mb-3">Habit Completion Trend</h6>
+  <div style="position: relative; height: 400px;">
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<!-- Habit Stats Table -->
+<div class="card p-4 mt-4">
+  <h6 class="mb-3">Habit Performance</h6>
+  <div id="habitStats" class="table-responsive"></div>
+</div>
+</div>
+
+<!-- REWARDS -->
+<div id="rewards" style="display:none;">
+<h4><i class="bi bi-star-fill"></i> Rewards & Achievements</h4>
+
+<!-- Points Card -->
+<div class="card p-4 mt-4" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; text-align: center;">
+  <h2 id="pointsDisplay">0</h2>
+  <h6>Total Points Earned</h6>
+  <small class="mt-2">+10 points for each completed habit</small>
+</div>
+
+<!-- Progress Bar -->
+<div class="card p-4 mt-4">
+  <h6 class="mb-3">Progress to Next Level</h6>
+  <div class="progress mb-2" style="height: 25px;">
+    <div id="progressBar" class="progress-bar bg-success" role="progressbar" style="width: 0%">
+      <span id="progressText" style="color: white; font-weight: bold; font-size: 12px;">0%</span>
+    </div>
+  </div>
+  <small class="text-muted" id="progressLevel">Level 1: 0/50 points</small>
+</div>
+
+<!-- Achievements -->
+<div class="card p-4 mt-4">
+  <h6 class="mb-3">🏆 Achievements Unlocked</h6>
+  <div id="achievements" class="row"></div>
+</div>
+
+<!-- Rewards List -->
+<div class="card p-4 mt-4">
+  <h6 class="mb-3">💎 How to Earn Rewards</h6>
+  <div class="list-group">
+    <div class="list-group-item">
+      <strong>Complete a Habit:</strong> +10 points
+    </div>
+    <div class="list-group-item">
+      <strong>Weekly Streak (7 days):</strong> +25 bonus points
+    </div>
+    <div class="list-group-item">
+      <strong>Monthly Challenge (30 days):</strong> +50 bonus points
+    </div>
+    <div class="list-group-item">
+      <strong>Perfect Week (All habits done):</strong> +15 bonus points
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MOOD -->
+<div id="mood" style="display:none;">
+<h4>😊 Mood Tracker</h4>
+<div class="mt-3">
+  <p class="mb-2">How are you feeling today?</p>
+  <button class="mood-btn" onclick="setMood('😀', 'Great')">😀</button>
+  <button class="mood-btn" onclick="setMood('😐', 'Okay')">😐</button>
+  <button class="mood-btn" onclick="setMood('😢', 'Bad')">😢</button>
+  <button class="mood-btn" onclick="setMood('😴', 'Tired')">😴</button>
+</div>
+<h6 class="mt-4">Mood History</h6>
+<div id="moodHistory" class="mt-2"></div>
+</div>
+
+<!-- REMINDER -->
+<div id="reminder" style="display:none;">
+<h4>⏰ Set Reminder</h4>
+<div class="card p-3 mt-3">
+  <label>Select Time for Reminder:</label>
+  <input type="time" id="time" class="form-control mt-2">
+  <button class="btn btn-primary mt-3 w-100" onclick="setReminder()">Set Reminder</button>
+  <div id="reminderStatus" class="alert alert-info mt-3" style="display:none;"></div>
+</div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" style="display:none;">
+<h4>👤 Profile Settings</h4>
+
+<!-- Profile Header -->
+<div class="card p-4 mt-3 text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white;">
+  <img id="avatar" width="120" height="120" class="mt-2 border border-white rounded-circle mx-auto" style="object-fit:cover; object-position:center;">
+  <h5 class="mt-3" id="profileUsername"></h5>
+  <small id="profileStats"></small>
+</div>
+
+<!-- Avatar Upload -->
+<div class="card p-4 mt-3">
+  <h6 class="mb-3"><i class="bi bi-image"></i> Avatar</h6>
+  <input type="file" accept="image/*" onchange="uploadAvatar(event)" class="form-control">
+  <small class="text-muted mt-2">Upload a profile picture (JPG, PNG)</small>
+  <button class="btn btn-outline-danger btn-sm mt-2" onclick="removeAvatar()">Remove Avatar</button>
+</div>
+
+<!-- Account Info -->
+<div class="card p-4 mt-3">
+  <h6 class="mb-3"><i class="bi bi-info-circle"></i> Account Information</h6>
+  <div class="row">
+    <div class="col-md-6 mb-2">
+      <small class="text-muted">Username</small>
+      <p id="accUsername" class="fw-bold"></p>
+    </div>
+    <div class="col-md-6 mb-2">
+      <small class="text-muted">Member Since</small>
+      <p id="accMemberDate" class="fw-bold"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Statistics -->
+<div class="card p-4 mt-3">
+  <h6 class="mb-3"><i class="bi bi-graph-up"></i> Your Statistics</h6>
+  <div class="row text-center">
+    <div class="col-md-4 mb-3">
+      <h5 id="statHabits" class="text-primary">0</h5>
+      <small class="text-muted">Active Habits</small>
+    </div>
+    <div class="col-md-4 mb-3">
+      <h5 id="statPoints" class="text-success">0</h5>
+      <small class="text-muted">Points Earned</small>
+    </div>
+    <div class="col-md-4 mb-3">
+      <h5 id="statMoods" class="text-info">0</h5>
+      <small class="text-muted">Mood Entries</small>
+    </div>
+  </div>
+</div>
+
+<!-- Change PIN -->
+<div class="card p-4 mt-3">
+  <h6 class="mb-3"><i class="bi bi-lock"></i> Security</h6>
+  <button class="btn btn-outline-primary w-100" onclick="showChangePIN()">Change PIN</button>
+  <div id="changePINForm" style="display:none;" class="mt-3">
+    <input type="password" id="oldPin" class="form-control mb-2" placeholder="Current PIN">
+    <input type="password" id="newPin" class="form-control mb-2" placeholder="New PIN (4+ digits)">
+    <input type="password" id="confirmPin" class="form-control mb-2" placeholder="Confirm New PIN">
+    <button class="btn btn-success w-100 mb-2" onclick="changePIN()">Update PIN</button>
+    <button class="btn btn-secondary w-100" onclick="hidePINForm()">Cancel</button>
+  </div>
+</div>
+
+<!-- Danger Zone -->
+<div class="card p-4 mt-3 border-danger">
+  <h6 class="mb-3 text-danger"><i class="bi bi-exclamation-triangle"></i> Danger Zone</h6>
+  <button class="btn btn-outline-danger w-100" onclick="clearData()">Clear All Data</button>
+  <small class="text-muted mt-2">This will delete all your habits, points, and moods</small>
+</div>
+
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
